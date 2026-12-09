@@ -1,0 +1,108 @@
+# gps2loc defaults.
+#
+# Override any of these with `gps2loc --config FILE`. The file has the same
+# structure; mappings merge key by key, lists and plain values replace.
+
+gps:
+  sigma_max_m: 30            # drop fixes whose reported 1-sigma error is larger
+  sigma_fallback_m: 60       # tried when fewer than 3 fixes survive; flags lowgps
+  v_max_mps: 15              # fastest believable speed between fixes (walk / bike);
+                             # raise it for a vehicle-mounted rig
+  slack_m: 20                # extra reach allowed on top of v_max * dt
+  max_rate_hz: 1.0           # denser logs are thinned to this rate first
+
+match:
+  window_radius_m: 100       # the start (end) window is the leading (trailing)
+                             # fixes that stay within this distance of the
+                             # first (last) good fix
+  min_window_fixes: 3
+  search_radius_m: 250       # no named way within this distance -> nomap
+  penalties_m:               # metres added to the distance, per way tier;
+    street: 0                # a tier set to null is never chosen
+    minor: 15                # highway=service: alleys, driveways, campus roads
+    path: 30                 # cycleways, paths, tracks
+    foot: 45                 # footways, pedestrian areas, steps
+  name_exclude:              # regexes; a way whose name matches is ignored
+    - '(?i)bike ?lane'       # bike lanes mapped as their own way, e.g.
+    - '(?i)bikeway'          # "Forbes Avenue Bikelane WestBound"
+
+flags:
+  offstreet_m: 30            # median distance to the matched street above this
+  ambig_margin_m: 5          # runner-up street within this many metres per fix
+  ambig_place_m: 15          # another place that fits is less than this much
+                             # farther away
+  lowgps_min_fixes: 3
+  lowgps_median_sigma_m: 20
+  gap_s: 20                  # first / last good fix this far from the log's ends
+  border_share: 0.7          # district vote share below this
+
+names:
+  street_aliases:            # exact map name -> token, applied before the rules
+    East Liberty Boulevard: east_liberty_blvd    # else collides with Liberty Avenue
+
+district:
+  levels: [10, 9, 8]         # admin_level, most local first: neighbourhood .. city.
+                             # A fix inside none of them gets no label (nomap)
+  vote_fixes: 8              # fixes per end that vote on the district
+  aliases:                   # exact map name -> token; others become snake_case
+    North Oakland: oakland
+    Central Oakland: oakland
+    South Oakland: oakland
+    West Oakland: oakland
+    Squirrel Hill North: sqhill
+    Squirrel Hill South: sqhill
+  campuses:
+    # In or within `buffer_m` of the outline: `internal_label` when the matched
+    # way is inside the outline and is not a main road, otherwise `label`.
+    - name: Carnegie Mellon University
+      buffer_m: 50
+      label: oakland
+      internal_label: cmu
+
+places:
+  # Spots you name yourself: `district.place: {lat, lon, radius_m}`. A trace
+  # that stayed within `radius_m` of the point gets the label, whatever streets
+  # are around, and the map is not consulted. "Stayed" means that the median
+  # distance of its fixes from the point is within the radius, for the trace as
+  # a whole and for each of its ends; a ride that only starts or ends there
+  # keeps its street names. Where several places fit, the nearest point wins.
+  #
+  # To add one, run `gps2loc --links` on a trace recorded there, take the
+  # coordinates from the link, and choose a radius that covers the spot plus
+  # about 15 m of GPS error: 30 for a doorway or a small lot, more for a garage.
+  # In an override file, `label: null` removes a place and
+  # `label: {radius_m: 50}` changes one value of it.
+  #
+  # These were fitted to the traces labelled by hand in October 2026: the point
+  # is the middle of where those traces sat, the radius their spread plus 15 m.
+  cmu.cic:                   {lat: 40.44393, lon: -79.94618, radius_m: 35}
+  cmu.cicgarage:             {lat: 40.44397, lon: -79.94696, radius_m: 65}
+  cmu.eastcampusgarage:      {lat: 40.44378, lon: -79.94023, radius_m: 90}
+  cmu.gatesgarage:           {lat: 40.44342, lon: -79.94453, radius_m: 30}
+  cmu.junctionhollow:        {lat: 40.44274, lon: -79.94782, radius_m: 45}
+  cmu.tcs:                   {lat: 40.44506, lon: -79.94783, radius_m: 30}
+  cmu.tcsgarage:             {lat: 40.44509, lon: -79.94712, radius_m: 30}   # see below
+  cmu.tepper:                {lat: 40.44571, lon: -79.94417, radius_m: 65}
+  east_liberty.giant_eagle:  {lat: 40.45869, lon: -79.92110, radius_m: 45}
+  east_liberty.traderjoes:   {lat: 40.45894, lon: -79.91785, radius_m: 100}
+  shadyside.arbys:           {lat: 40.45625, lon: -79.94270, radius_m: 30}
+  shadyside.mcelhattan:      {lat: 40.45659, lon: -79.92952, radius_m: 30}
+  shadyside.mechanic_coffee: {lat: 40.45645, lon: -79.92983, radius_m: 30}
+  shadyside.winchester:      {lat: 40.45388, lon: -79.93363, radius_m: 40}
+  sqhill.gianteagle:         {lat: 40.43564, lon: -79.92225, radius_m: 45}
+  sqhill.library:            {lat: 40.43845, lon: -79.92300, radius_m: 30}
+  # cmu.tcsgarage has 30 rather than the fitted 35, which came within 2 m of
+  # taking in the oakland.filmore trace on the street beside it.
+
+osm:
+  endpoints:
+    - https://overpass-api.de/api/interpreter
+    - https://overpass.private.coffee/api/interpreter
+    - https://overpass.kumi.systems/api/interpreter
+  user_agent: gps2loc/0.1
+  timeout_s: 180
+  rounds: 3                  # passes over the endpoint list
+  backoff_s: [5, 20]         # wait before the second and the third pass
+  grid_deg: 0.01             # region boxes snap outward to this grid ...
+  margin_deg: 0.01           # ... plus this margin
+  max_area_deg2: 0.02        # a region never grows beyond this (about 12 x 17 km)
