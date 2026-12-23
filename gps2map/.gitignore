@@ -1,0 +1,3 @@
+# Pages made by gps2map: they hold GPS traces, so they stay out of git.
+site/
+/gps2map.html

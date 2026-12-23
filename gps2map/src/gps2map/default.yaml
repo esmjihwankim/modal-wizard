@@ -1,0 +1,55 @@
+# gps2map defaults.
+#
+# Override any of these with `gps2map --config FILE`. The file has the same
+# structure; mappings merge key by key, lists and plain values replace.
+
+# A trace's configuration is an orientation (which way the rig faced) and a
+# motion. Both are read from the words of the meta.yaml fields below, so
+# `motion: 'bike-right'` gives bike and side. Where meta.yaml names neither,
+# the folder the trace is in decides (`folders`). A correction for one trace
+# (`traces`) beats both.
+words:
+  fields: [type, motion]       # meta.yaml fields whose words are read
+  orientation:                 # word -> orientation; the table lists them in this order
+    forward: forward
+    front: forward
+    side: side
+    right: side
+    left: side
+  motion:                      # word -> motion
+    walk: walk
+    walking: walk
+    bike: bike
+    biking: bike
+    bicycle: bike
+    cycling: bike
+    static: static
+    stationary: static
+
+folders:                       # folder name (shell pattern) -> what its traces are
+  uwb-forward: {orientation: forward}
+  uwb-side: {orientation: side}
+  uwb-static: {motion: static}
+
+exclude:                       # traces in a folder whose name matches are left out
+  - '*calibration*'
+
+traces: {}                     # corrections for single traces, by folder name. Examples:
+  # 2026-12-11-21-37-03: {motion: walk}
+  # 2026-12-11-15-06-28: {exclude: true}
+
+draw:
+  stay_m: 15                   # a trace whose fixes all stay this close to their middle
+                               # is drawn as a point, not a line
+  group_m: 25                  # points of one configuration this close together are
+                               # drawn as one mark
+  step_m: 10                   # distance counts a move once the rig is this far from
+                               # where it was last counted, so GPS jitter adds nothing
+
+basemap:
+  margin_deg: 0.01             # map area around the traces, snapped outward to grid_deg
+  grid_deg: 0.01
+  max_area_deg2: 0.02          # traces farther apart than this get separate downloads
+  min_area_m2: 500             # smaller parks, lots and lawns are left off the map
+  tolerance_m: 1.5             # lines and outlines are simplified to this many metres
+  timeout_s: 180

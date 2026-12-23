@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A map of where a sensor recording rig collected data, with each recording drawn as a coloured path or mark by its configuration. A side table adds up recording time, traces and distance by rig orientation (forward or side) and motion (walk, bike or static), and clicking it filters the map. Similar to a GPS activity map or a fieldwork coverage map.">
+<meta name="generator" content="gps2map {{VERSION}}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8edef);--ink2:light-dark(#5b6166,#9ba7ae);
+  --rule:light-dark(#d8dde0,#2a363d);--panel:light-dark(#e3ecf0,#16232a);--accent:#e3120b;--link:light-dark(#2e6f8e,#7fb6d1);
+  --land:light-dark(#ecebe6,#172026);--road:light-dark(#ffffff,#2b3a42);--major:light-dark(#ffffff,#36474f);
+  --path:light-dark(#cfccc4,#2c3b42);--green:light-dark(#d6e4cc,#1a2c23);--campus:light-dark(#e6dfd1,#1f2b30);
+  --parking:light-dark(#dfded8,#1c262b);--water:light-dark(#c6dae7,#122a3b);--rail:light-dark(#b9b6ae,#3d4b52);
+  --label:light-dark(#77756f,#8b989f);
+  --walk:light-dark(#257de0,#338ced);--bike:light-dark(#f47230,#e76624);--static:light-dark(#00b894,#00a888);
+  --none:light-dark(#8a8a8a,#8f9a9f);--maph:min(74vh,780px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link)}
+header,main,footer{max-width:1240px;margin:0 auto;padding-inline:16px}
+header{position:relative;padding-top:26px;padding-bottom:14px}
+header::before{content:"";position:absolute;left:16px;top:0;width:52px;height:8px;background:var(--accent)}
+h1{font:600 clamp(28px,4.2vw,46px)/1.06 "Source Serif 4",Georgia,serif;margin:0 0 8px;max-width:30ch}
+.sub{margin:0;color:var(--ink2);max-width:75ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;padding-bottom:24px}
+#map{height:var(--maph);min-height:420px;background:var(--land);border-top:1px solid var(--rule)}
+#map.nomap{display:grid;place-items:center;padding:24px;text-align:center;color:var(--ink2)}
+aside{max-height:var(--maph);overflow:auto;border-top:1px solid var(--rule);padding-top:10px}
+h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.sumwrap{overflow-x:auto}
+.sum th,.sum td{padding:0;border-bottom:1px solid var(--rule);text-align:start;vertical-align:top}
+.sum thead th{font-size:13px;color:var(--ink2);font-weight:600;vertical-align:bottom}
+.sum thead button{display:flex;align-items:flex-end}
+.sum .hd{display:block;padding:6px 6px 7px}
+.sum button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:6px 6px 7px;cursor:pointer;border-radius:3px}
+.sum button:hover{background:var(--panel)}
+.sum button:focus-visible,.list tr:focus-visible,.fit:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+.sum button[aria-pressed=false]{opacity:.4}
+.sum button[aria-pressed=false] .sw{filter:grayscale(1)}
+.sum th[scope=row] button{font-weight:600}
+.sum b{display:block;font-size:17px;font-weight:600;line-height:1.2}
+.sum small{display:block;font-size:13px;color:var(--ink2);line-height:1.3}
+.sum .nil{color:var(--ink2);padding:8px 6px}
+.sum .tot{padding:6px 6px 7px;background:light-dark(#f4f7f8,#132027)}
+.sum tr.all th,.sum tr.all td{border-bottom:0}
+.sw{display:block;width:26px;height:10px;margin-bottom:3px;overflow:visible}
+.capt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 0 6px}
+.capt p{margin:0;font-size:13px;color:var(--ink2)}
+.capt button{font:inherit;font-size:13px;color:var(--link);background:none;border:0;padding:8px 0;cursor:pointer;text-decoration:underline}
+.notes{margin:14px 0;padding-inline-start:18px;font-size:13px;color:var(--ink2)}
+.notes li+li{margin-top:4px}
+details{margin:10px 0 4px}
+summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+.list{font-size:13px}
+.list th{text-align:start;color:var(--ink2);font-weight:600;padding:4px 6px 4px 0;border-bottom:1px solid var(--rule)}
+.list td{padding:6px 6px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.list tbody tr{cursor:pointer}
+.list tbody tr:hover{background:var(--panel)}
+.list tr.nodraw{color:var(--ink2);cursor:default}
+.list .sw{display:inline-block;vertical-align:middle;margin:0 4px 0 0}
+.list .loc{overflow-wrap:anywhere}
+footer{padding-block:12px 28px;font-size:13px;color:var(--ink2);border-top:1px solid var(--rule)}
+footer p{margin:4px 0}
+/* map: base layers */
+.leaflet-container{background:var(--land);font:13px/1.4 Inter,system-ui,sans-serif}
+.bm{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.a-green{fill:var(--green)}.a-campus{fill:var(--campus)}.a-parking{fill:var(--parking)}.a-water{fill:var(--water)}
+.l-path{stroke:var(--path);stroke-width:1px;stroke-dasharray:2 3}
+.l-service{stroke:var(--road);stroke-width:1.5px}.l-minor{stroke:var(--road);stroke-width:2.5px}
+.l-mid{stroke:var(--road);stroke-width:3.5px}.l-major{stroke:var(--major);stroke-width:5px}
+.l-rail{stroke:var(--rail);stroke-width:1.5px;stroke-dasharray:6 3}
+.zl .l-path,.zl .l-service{display:none}
+.zl .l-minor{stroke-width:1px}.zl .l-mid{stroke-width:2px}.zl .l-major{stroke-width:3px}
+.zh .l-path{stroke-width:1.5px}.zh .l-service{stroke-width:3px}.zh .l-minor{stroke-width:6px}
+.zh .l-mid{stroke-width:8px}.zh .l-major{stroke-width:10px}
+.labels{position:absolute;pointer-events:none}
+.osm{filter:var(--tiles,none)}
+@media(prefers-color-scheme:dark){:root{--tiles:invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6)}}
+:root[data-theme=light]{--tiles:none}:root[data-theme=dark]{--tiles:invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6)}
+.styles{display:flex}
+.styles button{font:600 13px Inter,system-ui,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:7px 11px;cursor:pointer;min-height:34px}
+.styles button+button{border-inline-start:1px solid var(--rule)}
+.styles button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.styles button:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+/* map: traces; hue is the motion, a dash or a ring means the rig faced sideways */
+.m-walk{--c:var(--walk)}.m-bike{--c:var(--bike)}.m-static{--c:var(--static)}.m-none{--c:var(--none)}
+.tr{fill:none;stroke:var(--c,var(--none));stroke-width:3px;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.92}
+.tr.o-side{stroke-dasharray:7 5}
+.tr.hot{stroke-width:6px;stroke-opacity:1}
+.hit{fill:none;stroke:transparent;stroke-width:16px}
+.pt{fill:var(--c,var(--none));fill-opacity:1;stroke:var(--land);stroke-width:2px}
+.pt.o-side{fill:var(--land);stroke:var(--c,var(--none));stroke-width:3px}
+.pt.hot,.pt:hover{stroke-width:4px}
+.sw .pt{stroke:var(--bg)}.sw .pt.o-side{fill:var(--bg);stroke:var(--c,var(--none))}
+.leaflet-tooltip,.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink);box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.leaflet-tooltip{border:1px solid var(--rule)}
+.leaflet-tooltip-top::before{border-top-color:var(--rule)}
+.leaflet-popup-content{margin:12px 16px;font-size:13px;line-height:1.45}
+.leaflet-popup-content b{font-size:14px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--ink2)}
+.leaflet-control-attribution,.leaflet-control-scale-line{background:color-mix(in srgb,var(--bg) 80%,transparent)!important;color:var(--ink2)}
+.leaflet-control-scale-line{border-color:var(--ink2)}
+.leaflet-bar a,.fit{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.leaflet-bar a:hover,.fit:hover{background:var(--panel)}
+.fit{font:600 13px Inter,system-ui,sans-serif;border:2px solid rgba(0,0,0,.2);border-radius:4px;padding:6px 9px;cursor:pointer;background-clip:padding-box}
+.dim{color:var(--ink2)}
+.pop-list{margin:6px 0 0;padding:0;list-style:none;max-height:220px;overflow:auto}
+.pop-list li{padding:3px 0;border-top:1px solid var(--rule)}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}:root{--maph:62vh}#map{min-height:340px}aside{max-height:none;overflow:visible}}
+@media(max-width:600px){table{font-size:13px}.sum b{font-size:14px}.sum small{font-size:11.5px}
+  .sum b,.sum small{white-space:nowrap}.sum button,.sum .tot,.sum .hd,.sum .nil{padding-inline:2px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}
+  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--ink2)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>{{HEADLINE}}</h1>
+<p class="sub">{{SUBLINE}}</p>
+</header>
+<main>
+<div id="map" role="region" aria-label="Map of the traces"></div>
+<aside>
+<h2>How much in each configuration</h2>
+<div class="capt"><p>Recording time, traces and distance. Tap a cell, a row or a column to show or hide it on the map.</p><button type="button" id="showall" hidden>Show all</button></div>
+{{SUMMARY}}
+{{NOTES}}
+<details id="traces"><summary>All {{TRACE_COUNT}}</summary>
+{{TRACES}}
+</details>
+</aside>
+</main>
+<footer>
+{{FOOTER}}
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const T = D.traces;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Text from the data only ever goes in as text nodes.
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  for (const k of kids) if (k !== null && k !== undefined && k !== false) e.append(k);
+  return e;
+}
+const fmtDur = s => {
+  if (s < 59.5) return Math.round(s) + ' s';
+  const m = Math.round(s / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
+};
+const fmtDist = m => m < 999.5 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
+const fmtWhen = iso => {          // local time as the rig wrote it; never converted
+  if (!iso) return 'time unknown';
+  const [d, t] = iso.split('T');
+  const [y, mo, da] = d.split('-').map(Number);
+  return da + ' ' + MONTHS[mo - 1] + ' ' + y + ', ' + t.slice(0, 5);
+};
+const keyOf = x => x.o + '|' + x.m;
+
+// Integer differences of 1e-5 degrees, carried on from part to part.
+function decode(enc) {
+  const parts = [];
+  let la = 0, lo = 0, k = 0;
+  for (const n of enc.n) {
+    const p = new Array(n);
+    for (let i = 0; i < n; i++) { la += enc.d[k++]; lo += enc.d[k++]; p[i] = [la / 1e5, lo / 1e5]; }
+    parts.push(p);
+  }
+  return parts;
+}
+
+// Place and street names, drawn on a canvas after each move so that no two
+// overlap: in rank order (suburbs, main roads, neighbourhoods, other roads),
+// each rank from its own zoom level, so more names appear as you zoom in.
+const LABEL_ZOOM = [11, 13.5, 12.5, 14.75, 15.75];
+const LABEL_FONT = ['italic 600 14px Inter,system-ui,sans-serif', '600 12px Inter,system-ui,sans-serif',
+  'italic 12.5px Inter,system-ui,sans-serif', '12px Inter,system-ui,sans-serif', '11.5px Inter,system-ui,sans-serif'];
+function cssColor(el, name) {       // custom properties hold light-dark(); a probe resolves them
+  const p = h('span', {style: 'display:none;color:var(' + name + ')'});
+  el.append(p);
+  const c = getComputedStyle(p).color;
+  p.remove();
+  return c;
+}
+let Labels = null;
+function defineLabels() {
+  Labels = L.Layer.extend({
+    initialize(list) { this.list = list; },
+    onAdd(map) {
+      this.canvas = h('canvas', {class: 'labels', 'aria-hidden': 'true'});
+      map.getPane('labels').append(this.canvas);
+      map.on('moveend zoomend resize', this.draw, this);
+      map.on('zoomstart', this.hide, this);
+      this.draw();
+    },
+    onRemove(map) {
+      this.canvas.remove();
+      map.off('moveend zoomend resize', this.draw, this);
+      map.off('zoomstart', this.hide, this);
+    },
+    hide() { this.canvas.style.visibility = 'hidden'; },
+    draw() {
+      const map = this._map;
+      if (!map) return;
+      const size = map.getSize(), dpr = window.devicePixelRatio || 1, c = this.canvas;
+      L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+      c.width = Math.round(size.x * dpr); c.height = Math.round(size.y * dpr);
+      c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5;
+      const box = map.getContainer();
+      ctx.strokeStyle = cssColor(box, '--land');
+      const ink = cssColor(box, '--label'), road = cssColor(box, '--ink2');
+      const z = map.getZoom(), taken = [];
+      for (const [text, lat, lon, angle, rank] of this.list) {
+        if (z < LABEL_ZOOM[rank]) continue;
+        const p = map.latLngToContainerPoint([lat, lon]);
+        if (p.x < -80 || p.y < -40 || p.x > size.x + 80 || p.y > size.y + 40) continue;
+        ctx.font = LABEL_FONT[rank];
+        const w = ctx.measureText(text).width + 6, ht = 16;
+        const a = angle * Math.PI / 180, cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a));
+        const bw = (w * cos + ht * sin) / 2, bh = (w * sin + ht * cos) / 2;
+        const r = [p.x - bw, p.y - bh, p.x + bw, p.y + bh];
+        if (taken.some(q => r[0] < q[2] && q[0] < r[2] && r[1] < q[3] && q[1] < r[3])) continue;
+        taken.push(r);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(a);
+        ctx.strokeText(text, 0, 0);
+        ctx.fillStyle = rank === 0 || rank === 2 ? ink : road;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      }
+      c.style.visibility = '';
+    },
+  });
+}
+
+function start() {
+  defineLabels();
+  const map = L.map('map', {zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100, minZoom: 10, maxZoom: 19});
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  map.attributionControl.addAttribution('Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
+  L.control.scale({imperial: false}).addTo(map);
+  for (const [name, z] of [['base', 200], ['labels', 320], ['lines', 400], ['points', 450]]) {
+    map.createPane(name).style.zIndex = z;
+  }
+  map.getPane('labels').style.pointerEvents = 'none';
+  const baseR = L.svg({pane: 'base', padding: 0.4});
+  const lineR = L.svg({pane: 'lines', padding: 0.4});
+  const pointR = L.svg({pane: 'points', padding: 0.4});
+
+  const bm = D.basemap || {};
+  for (const [k, enc] of Object.entries(bm.areas || {})) {
+    L.polygon(decode(enc).map(r => [r]), {renderer: baseR, className: 'bm a-' + k, interactive: false,
+      stroke: false, fillRule: 'nonzero', smoothFactor: 1}).addTo(map);
+  }
+  for (const [k, enc] of Object.entries(bm.lines || {})) {
+    L.polyline(decode(enc), {renderer: baseR, className: 'bm l-' + k, interactive: false, smoothFactor: 1}).addTo(map);
+  }
+  const labels = new Labels(bm.labels || []).addTo(map);
+  if (document.fonts) document.fonts.ready.then(() => labels.draw());
+
+  const groups = {};               // configuration key -> its layers
+  const add = (k, layer) => (groups[k] = groups[k] || []).push(layer);
+  const hot = (layer, on) => {
+    const e = layer.getElement();
+    if (e) e.classList.toggle('hot', on);
+    if (on) layer.bringToFront();
+  };
+  let picked = null;
+  const pick = layer => { if (picked) hot(picked, false); picked = layer; if (layer) hot(layer, true); };
+  map.on('popupclose', () => pick(null));
+
+  const osmLink = (lat, lon) => h('a', {href: 'https://www.openstreetmap.org/?mlat=' + lat.toFixed(5) +
+    '&mlon=' + lon.toFixed(5) + '#map=18/' + lat.toFixed(5) + '/' + lon.toFixed(5), target: '_blank', rel: 'noopener'},
+    'Open this spot in OpenStreetMap');
+  const tip = t => h('div', {}, h('b', {}, fmtWhen(t.t)), h('br'),
+    t.label + ' · ' + fmtDur(t.dur) + (t.dist ? ' · ' + fmtDist(t.dist) : ''),
+    t.loc ? h('br') : null, t.loc || null);
+  const card = t => h('div', {},
+    h('b', {}, fmtWhen(t.t)),
+    h('div', {}, t.label + ', ' + fmtDur(t.dur) + ' recorded' + (t.dist ? ', ' + fmtDist(t.dist) : '')),
+    t.loc ? h('div', {}, 'Location: ' + t.loc) : null,
+    h('div', {class: 'dim'}, 'meta.yaml: type ' + (t.type || '–') + ', motion ' + (t.motion || '–')),
+    ...t.notes.map(n => h('div', {class: 'dim'}, n)),
+    h('div', {class: 'dim'}, t.folder + '/' + t.name),
+    t.mid ? h('div', {}, osmLink(t.mid[0], t.mid[1])) : null);
+
+  // Lines: longest first, so short traces end up on top.
+  for (const t of T.filter(t => t.path).sort((a, b) => b.dur - a.dur)) {
+    const pts = [];
+    let la = 0, lo = 0;
+    for (let i = 0; i < t.path.length; i += 2) { la += t.path[i]; lo += t.path[i + 1]; pts.push([la / 1e5, lo / 1e5]); }
+    const cls = 'm-' + (t.m || 'none') + ' o-' + (t.o || 'none');
+    const vis = L.polyline(pts, {renderer: lineR, className: 'tr ' + cls, interactive: false, smoothFactor: 0.5});
+    const hit = L.polyline(pts, {renderer: lineR, className: 'hit', smoothFactor: 0.5});
+    hit.bindTooltip(() => tip(t), {sticky: true, direction: 'top', offset: [0, -10]});
+    hit.on('mouseover', () => hot(vis, true)).on('mouseout', () => { if (picked !== vis) hot(vis, false); });
+    hit.on('click', e => { hit.closeTooltip(); pick(vis); L.popup({maxWidth: 300}).setLatLng(e.latlng).setContent(card(t)).openOn(map); });
+    t.show = latlng => { pick(vis); L.popup({maxWidth: 300}).setLatLng(latlng || vis.getCenter()).setContent(card(t)).openOn(map); };
+    t.bounds = vis.getBounds();
+    add(keyOf(t), vis); add(keyOf(t), hit);
+  }
+
+  // Points: traces that stayed put, one mark per spot and configuration.
+  for (const s of D.spots) {
+    const members = s.ids.map(i => T[i]);
+    const dur = members.reduce((a, t) => a + t.dur, 0);
+    const radius = Math.min(14, 5 + 1.5 * Math.sqrt(dur / 60));
+    const cls = 'm-' + (s.m || 'none') + ' o-' + (s.o || 'none');
+    const mk = L.circleMarker(s.at, {renderer: pointR, radius, className: 'pt ' + cls});
+    const one = members.length === 1;
+    mk.bindTooltip(() => one ? tip(members[0]) : h('div', {}, h('b', {}, members.length + ' traces here'), h('br'),
+      members[0].label + ' · ' + fmtDur(dur)), {direction: 'top', offset: [0, -radius]});
+    const body = () => one ? card(members[0]) : h('div', {},
+      h('b', {}, members.length + ' traces, ' + fmtDur(dur)), h('div', {}, members[0].label),
+      h('ul', {class: 'pop-list'}, ...members.map(t => h('li', {}, fmtWhen(t.t) + ' · ' + fmtDur(t.dur) +
+        (t.loc ? ' · ' + t.loc : '') + (t.from === 'place' ? ' · placed by its label' : '')))),
+      h('div', {}, osmLink(s.at[0], s.at[1])));
+    mk.on('click', () => { mk.closeTooltip(); pick(mk); L.popup({maxWidth: 320, offset: [0, -radius + 4]}).setLatLng(s.at).setContent(body()).openOn(map); });
+    for (const t of members) {
+      t.show = () => { pick(mk); L.popup({maxWidth: 320, offset: [0, -radius + 4]}).setLatLng(s.at).setContent(one ? card(t) : body()).openOn(map); };
+      t.bounds = L.latLngBounds([s.at, s.at]);
+    }
+    add(keyOf(s), mk);
+  }
+
+  // Showing and hiding configurations from the table.
+  const hidden = new Set();
+  const showAll = $('showall');
+  function apply() {
+    for (const [k, layers] of Object.entries(groups)) {
+      for (const l of layers) { if (hidden.has(k)) l.remove(); else if (!map.hasLayer(l)) l.addTo(map); }
+    }
+    for (const b of document.querySelectorAll('#summary button')) b.setAttribute('aria-pressed', String(!keys(b).every(k => hidden.has(k))));
+    showAll.hidden = hidden.size === 0;
+  }
+  const allKeys = [...document.querySelectorAll('#summary button[data-k]')].map(b => b.dataset.k);
+  function keys(b) {
+    if (b.dataset.k !== undefined) return [b.dataset.k];
+    if (b.dataset.o !== undefined) return allKeys.filter(k => k.split('|')[0] === b.dataset.o);
+    if (b.dataset.m !== undefined) return allKeys.filter(k => k.split('|')[1] === b.dataset.m);
+    return allKeys;
+  }
+  for (const b of document.querySelectorAll('#summary button')) {
+    b.addEventListener('click', () => {
+      const ks = keys(b);
+      const shown = ks.some(k => !hidden.has(k));
+      for (const k of ks) shown ? hidden.add(k) : hidden.delete(k);
+      apply();
+    });
+  }
+  showAll.addEventListener('click', () => { hidden.clear(); apply(); });
+
+  const shownBounds = () => {
+    const b = L.latLngBounds([]);
+    for (const [k, layers] of Object.entries(groups)) if (!hidden.has(k)) for (const l of layers) b.extend(l.getBounds ? l.getBounds() : l.getLatLng());
+    return b;
+  };
+  const fit = () => { const b = shownBounds(); if (b.isValid()) map.fitBounds(b, {padding: [28, 28], maxZoom: 17}); };
+  const Fit = L.Control.extend({onAdd() {
+    const b = h('button', {type: 'button', class: 'fit', title: 'Zoom to the traces shown'}, 'Fit');
+    L.DomEvent.disableClickPropagation(b);
+    b.addEventListener('click', fit);
+    return b;
+  }});
+  new Fit({position: 'topleft'}).addTo(map);
+
+  const box = $('map');
+  if (document.fullscreenEnabled && box.requestFullscreen) {
+    const Full = L.Control.extend({onAdd() {
+      const b = h('button', {type: 'button', class: 'fit', title: 'Show the map on the whole screen'}, 'Full screen');
+      L.DomEvent.disableClickPropagation(b);
+      b.addEventListener('click', () => {
+        const p = document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      });
+      document.addEventListener('fullscreenchange', () => {
+        b.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+      });
+      return b;
+    }});
+    new Full({position: 'topleft'}).addTo(map);
+  }
+
+  // Map style: the map this page carries, or OpenStreetMap's own map, with
+  // buildings and shops, where the browser may load it (claude.ai pages may
+  // not; the choice then stays hidden). Its data is credited already.
+  const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  let tiles = null;
+  const styles = h('div', {class: 'styles leaflet-bar'},
+    h('button', {type: 'button', 'data-style': 'simple', 'aria-pressed': 'true', title: 'The map drawn from the page itself'}, 'Simple'),
+    h('button', {type: 'button', 'data-style': 'detailed', 'aria-pressed': 'false', title: 'OpenStreetMap\'s map, with buildings and shops, loaded from openstreetmap.org'}, 'Detailed'));
+  function detailed(on) {
+    if (tiles) { tiles.remove(); tiles = null; }
+    if (on) tiles = L.tileLayer(TILE, {maxZoom: 19, className: 'osm'}).addTo(map);
+    map.getPane('base').style.display = on ? 'none' : '';
+    map.getPane('labels').style.display = on ? 'none' : '';
+    for (const b of styles.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.style === 'detailed') === on));
+    try { localStorage.setItem('gps2map-style', on ? 'detailed' : 'simple'); } catch (e) { /* not kept */ }
+  }
+  const Style = L.Control.extend({onAdd() {
+    L.DomEvent.disableClickPropagation(styles);
+    styles.addEventListener('click', e => { const b = e.target.closest('button'); if (b) detailed(b.dataset.style === 'detailed'); });
+    return styles;
+  }});
+  const restyle = () => labels.draw();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', restyle);
+  const themeWatch = new MutationObserver(restyle);
+  themeWatch.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+  // The list: a row zooms the map to its trace.
+  for (const row of document.querySelectorAll('#traces tr[data-id]')) {
+    const t = T[Number(row.dataset.id)];
+    if (!t || !t.show) continue;
+    const go = () => {
+      if (hidden.delete(keyOf(t))) apply();
+      map.fitBounds(t.bounds, {padding: [40, 40], maxZoom: 17});
+      t.show();
+      const r = box.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    };
+    row.addEventListener('click', go);
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  }
+
+  const zoomClass = () => {
+    const z = map.getZoom(), c = map.getContainer().classList;
+    c.toggle('zl', z < 14); c.toggle('zm', z >= 14 && z < 16); c.toggle('zh', z >= 16);
+  };
+  map.on('zoomend', zoomClass);
+  const all = shownBounds();
+  if (all.isValid()) map.fitBounds(all, {padding: [28, 28], maxZoom: 16});
+  else if (bm.box) map.fitBounds([[bm.box[0], bm.box[1]], [bm.box[2], bm.box[3]]]);
+  else map.setView([0, 0], 2);
+  zoomClass();
+  const resized = new ResizeObserver(() => map.invalidateSize());
+  resized.observe(box);
+
+  // Offer the tiles only once one has come back: the whole-world tile, which
+  // tells the tile server nothing about where the traces are.
+  fetch(L.Util.template(TILE, {z: 0, x: 0, y: 0}), {credentials: 'omit'}).then(r => {
+    if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) return;
+    new Style({position: 'topright'}).addTo(map);
+    let saved = null;
+    try { saved = localStorage.getItem('gps2map-style'); } catch (e) { /* not kept */ }
+    if (saved === 'detailed') detailed(true);
+  }, () => { /* not allowed here: keep the page's own map */ });
+
+  // Keep the shown configurations when the page is reloaded with a new version.
+  const hotApi = window.claude && window.claude.hot;
+  if (hotApi && hotApi.snapshot) hotApi.snapshot(() => ({hidden: [...hidden]}));
+  const boot = d => { for (const k of (d && d.hidden) || []) if (allKeys.includes(k)) hidden.add(k); apply(); };
+  if (hotApi && hotApi.ready) hotApi.ready(boot); else boot(hotApi && hotApi.data);
+}
+
+if (window.L) start();
+else {
+  const box = $('map');
+  box.classList.add('nomap');
+  box.textContent = 'The map could not load its drawing library (Leaflet, from cdnjs.cloudflare.com). The table and the list beside it are complete.';
+}
+}
+</script>
+</body>
+</html>
